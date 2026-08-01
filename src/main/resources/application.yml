@@ -1,0 +1,93 @@
+# =============================================================================
+# AI Mock Interview Panel — Application Configuration
+# Sensitive values are read from .env via spring-dotenv
+# =============================================================================
+
+spring:
+  application:
+    name: ai-interviewer
+
+  # ---------------------------------------------------------------------------
+  # DataSource — PostgreSQL
+  # ---------------------------------------------------------------------------
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ai_interviewer
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  # ---------------------------------------------------------------------------
+  # JPA / Hibernate
+  # ---------------------------------------------------------------------------
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Flyway manages schema; Hibernate only validates
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  # ---------------------------------------------------------------------------
+  # Flyway — runs migrations from classpath:db/migration on startup
+  # ---------------------------------------------------------------------------
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+# =============================================================================
+# Groq API
+# =============================================================================
+groq:
+  api-key: ${GROQ_API_KEY}
+  base-url: ${GROQ_BASE_URL:https://api.groq.com}
+  # Model for routine questions (fast, cheaper on rate limits)
+  model-fast: llama-3.1-8b-instant
+  # Model for verdict generation and Hiring Manager (higher quality)
+  model-smart: llama-3.3-70b-versatile
+  # Retry configuration for 429 responses
+  max-retries: 3
+  retry-backoff-seconds: 2
+
+# =============================================================================
+# Spring Boot Actuator
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    com.aiinterviewer: DEBUG
+    org.flywaydb: INFO
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# =============================================================================
+# Server
+# =============================================================================
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always
