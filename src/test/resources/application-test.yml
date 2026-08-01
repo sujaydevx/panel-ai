@@ -1,0 +1,12 @@
+# =============================================================================
+# Test profile — same as main but can override settings for local test runs
+# =============================================================================
+
+spring:
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.aiinterviewer: DEBUG
+    org.flywaydb: DEBUG

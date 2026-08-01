@@ -1,0 +1,96 @@
+# =============================================================================
+# AI Mock Interview Panel — Docker Compose
+#
+# CURRENT ACTIVE SERVICES (Steps 1–7):
+#   - postgres
+#
+# STEPS 8–9 (uncomment when ready):
+#   - prometheus
+#   - grafana
+#   - phoenix
+# =============================================================================
+
+networks:
+  interviewer-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  # prometheus_data:   # uncomment in step 8
+  # grafana_data:      # uncomment in step 8
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — application state (interviews, agents, transcript, verdicts)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_interviewer_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai_interviewer
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - interviewer-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ai_interviewer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Prometheus — scrapes /actuator/prometheus, stores time-series metrics
+  # Uncomment in Step 8
+  # ---------------------------------------------------------------------------
+  # prometheus:
+  #   image: prom/prometheus:v2.51.0
+  #   container_name: ai_interviewer_prometheus
+  #   restart: unless-stopped
+  #   volumes:
+  #     - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  #     - prometheus_data:/prometheus
+  #   ports:
+  #     - "9090:9090"
+  #   networks:
+  #     - interviewer-net
+
+  # ---------------------------------------------------------------------------
+  # Grafana — dashboards over Prometheus data
+  # Uncomment in Step 8
+  # ---------------------------------------------------------------------------
+  # grafana:
+  #   image: grafana/grafana:10.4.0
+  #   container_name: ai_interviewer_grafana
+  #   restart: unless-stopped
+  #   environment:
+  #     GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+  #   volumes:
+  #     - grafana_data:/var/lib/grafana
+  #     - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+  #   ports:
+  #     - "3001:3000"
+  #   depends_on:
+  #     - prometheus
+  #   networks:
+  #     - interviewer-net
+
+  # ---------------------------------------------------------------------------
+  # Phoenix (Arize) — receives OTel traces, per-call LLM trace view
+  # Uncomment in Step 9
+  # ---------------------------------------------------------------------------
+  # phoenix:
+  #   image: arizephoenix/phoenix:latest
+  #   container_name: ai_interviewer_phoenix
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6006:6006"   # Phoenix UI
+  #     - "4317:4317"   # OTel gRPC receiver
+  #   networks:
+  #     - interviewer-net
